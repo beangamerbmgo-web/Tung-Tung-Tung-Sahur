@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sahur Dialogue</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#000;
+      --fg:#fff;
+      --red:#ff4b4b;
+    }
+
+    *{
+      box-sizing:border-box;
+    }
+
+    html, body{
+      margin:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      background:var(--bg);
+      color:var(--fg);
+      font-family:'Press Start 2P', monospace;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select:none;
+      user-select:none;
+      touch-action:manipulation;
+    }
+
+    ::selection{
+      background:transparent;
+      color:inherit;
+    }
+
+    body{
+      display:flex;
+      justify-content:center;
+      align-items:flex-end;
+    }
+
+    #scene{
+      width:min(1100px, 100vw);
+      height:100vh;
+      position:relative;
+      display:flex;
+      justify-content:center;
+      align-items:flex-end;
+      padding:20px;
+      overflow:hidden;
+    }
+
+    #sahurImage{
+      position:absolute;
+      left:50%;
+      bottom:285px;
+      transform:translateX(-50%);
+      width:170px;
+      height:auto;
+      image-rendering:pixelated;
+      pointer-events:none;
+      -webkit-user-drag:none;
+      z-index:2;
+    }
+
+    #dialogBox{
+      width:min(980px, calc(100vw - 20px));
+      min-height:260px;
+      border:8px solid #fff;
+      background:#000;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:18px 18px 16px;
+      position:relative;
+      box-shadow:0 0 0 4px #000 inset;
+      z-index:1;
+      touch-action:manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #textArea{
+      width:100%;
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      min-height:0;
+    }
+
+    #text{
+      font-size:18px;
+      line-height:30px;
+      white-space:pre-wrap;
+      word-break:break-word;
+      min-height:132px;
+      padding:2px 6px 0;
+      pointer-events:none;
+    }
+
+    .red{
+      color:var(--red);
+    }
+
+    .italic{
+      font-style:italic;
+    }
+
+    .shake{
+      display:inline-block;
+      animation:shake 0.08s steps(2, end) infinite;
+      transform-origin:center;
+    }
+
+    @keyframes shake{
+      0%   { transform: translate(0px, 0px) rotate(0deg); }
+      20%  { transform: translate(var(--sx1, 1px), var(--sy1, -1px)) rotate(var(--r1, -1deg)); }
+      40%  { transform: translate(var(--sx2, -1px), var(--sy2, 1px)) rotate(var(--r2, 1deg)); }
+      60%  { transform: translate(var(--sx3, 1px), var(--sy3, 1px)) rotate(var(--r3, -1deg)); }
+      80%  { transform: translate(var(--sx4, -1px), var(--sy4, -1px)) rotate(var(--r4, 1deg)); }
+      100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+
+    #footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+      margin-top:12px;
+      padding:0 4px 0 4px;
+      font-size:10px;
+      opacity:0.92;
+      pointer-events:none;
+    }
+
+    #continue{
+      position:absolute;
+      right:22px;
+      bottom:18px;
+      font-size:18px;
+      display:none;
+      animation:blink 0.8s infinite;
+      pointer-events:none;
+    }
+
+    @keyframes blink{
+      50%{ opacity:0; }
+    }
+
+    #overlay{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:radial-gradient(circle at center, rgba(255,255,255,0.035), transparent 55%);
+      mix-blend-mode:screen;
+    }
+
+    #blackout{
+      position:fixed;
+      inset:0;
+      background:#000;
+      display:none;
+      z-index:9999;
+    }
+
+    @media (max-width: 760px){
+      #sahurImage{
+        width:132px;
+        bottom:330px;
+      }
+
+      #dialogBox{
+        min-height:300px;
+        padding:14px 12px 12px;
+      }
+
+      #text{
+        font-size:13px;
+        line-height:24px;
+        min-height:170px;
+        padding:2px 4px 0;
+      }
+
+      #footer{
+        font-size:8px;
+      }
+
+      #continue{
+        right:18px;
+        bottom:16px;
+        font-size:14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene">
+    <img id="sahurImage" src="sahur.png" alt="Sahur" />
+    <div id="dialogBox">
+      <div id="textArea">
+        <div id="text"></div>
+        <div id="footer">
+          <div>Z : Next / Skip</div>
+          <div>R : Restart</div>
+        </div>
+      </div>
+      <div id="continue">▼</div>
+      <div id="overlay"></div>
+    </div>
+  </div>
+
+  <div id="blackout"></div>
+
+  <script>
+    const story = [
+      "khoai oi",
+      "biet gi ko",
+      "Tung Tung Tung Sahur se noi...",
+      "Tu day",
+      "N %W%o%r%d",
+      "ok ko",
+      "#N%%%I%%%G%%%G%%% xuong di#",
+    ];
+
+    const textEl = document.getElementById("text");
+    const continueEl = document.getElementById("continue");
+    const dialogBox = document.getElementById("dialogBox");
+    const blackout = document.getElementById("blackout");
+
+    const voiceFiles = [];
+    const audioPoolSize = 10;
+    let voiceIndex = 0;
+
+    for(let i = 0; i < audioPoolSize; i++){
+      const a = new Audio("sahurvoice.mp3");
+      a.preload = "auto";
+      voiceFiles.push(a);
+    }
+
+    let currentIndex = 0;
+    let typing = false;
+    let skipCurrent = false;
+    let finished = false;
+    let endingStarted = false;
+
+    function sleep(ms){
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function playVoice(){
+      const sound = voiceFiles[voiceIndex];
+      voiceIndex = (voiceIndex + 1) % voiceFiles.length;
+
+      try{
+        sound.currentTime = 0;
+        const p = sound.play();
+        if(p && typeof p.catch === "function"){
+          p.catch(() => {});
+        }
+      }catch(_err){}
+    }
+
+    function makeSpan(char, red, shake, italic){
+      const span = document.createElement("span");
+      span.textContent = char;
+
+      if(red) span.classList.add("red");
+      if(shake) span.classList.add("shake");
+      if(italic) span.classList.add("italic");
+
+      if(shake){
+        const pickX = () => (Math.random() > 0.5 ? "1px" : "-1px");
+        const pickY = () => (Math.random() > 0.5 ? "1px" : "-1px");
+        const pickR = () => (Math.random() > 0.5 ? "1deg" : "-1deg");
+
+        span.style.setProperty("--sx1", pickX());
+        span.style.setProperty("--sy1", pickY());
+        span.style.setProperty("--r1", pickR());
+
+        span.style.setProperty("--sx2", pickX());
+        span.style.setProperty("--sy2", pickY());
+        span.style.setProperty("--r2", pickR());
+
+        span.style.setProperty("--sx3", pickX());
+        span.style.setProperty("--sy3", pickY());
+        span.style.setProperty("--r3", pickR());
+
+        span.style.setProperty("--sx4", pickX());
+        span.style.setProperty("--sy4", pickY());
+        span.style.setProperty("--r4", pickR());
+
+        span.style.animationDelay = (Math.random() * 0.12).toFixed(2) + "s";
+      }
+
+      return span;
+    }
+
+    function renderInstant(text){
+      textEl.innerHTML = "";
+
+      let red = false;
+      let shake = false;
+      let italic = false;
+
+      for(let i = 0; i < text.length; i++){
+        const char = text[i];
+
+        if(char === "#"){
+          red = !red;
+          continue;
+        }
+        if(char === "~"){
+          shake = !shake;
+          continue;
+        }
+        if(char === "\\"){
+          italic = !italic;
+          continue;
+        }
+        if(char === "%"){
+          continue;
+        }
+        if(char === "\n"){
+          textEl.appendChild(document.createElement("br"));
+          continue;
+        }
+
+        textEl.appendChild(makeSpan(char, red, shake, italic));
+      }
+    }
+
+    async function waitCancelable(ms){
+      let elapsed = 0;
+      while(elapsed < ms && !skipCurrent){
+        const step = Math.min(20, ms - elapsed);
+        await sleep(step);
+        elapsed += step;
+      }
+    }
+
+    function startEndingSequence(){
+      if(endingStarted){
+        return;
+      }
+      endingStarted = true;
+      continueEl.style.display = "none";
+
+      setTimeout(() => {
+        textEl.innerHTML = "* Thank you for listening.<br><br>* Goodbye.";
+
+        setTimeout(() => {
+          try{
+            window.close();
+          }catch(_err){}
+
+          setTimeout(() => {
+            blackout.style.display = "block";
+          }, 300);
+        }, 3000);
+      }, 2000);
+    }
+
+    async function typeLine(text){
+      typing = true;
+      skipCurrent = false;
+      continueEl.style.display = "none";
+      textEl.innerHTML = "";
+
+      let red = false;
+      let shake = false;
+      let italic = false;
+
+      for(let i = 0; i < text.length; i++){
+        if(skipCurrent){
+          renderInstant(text);
+          typing = false;
+          continueEl.style.display = "block";
+          return;
+        }
+
+        const char = text[i];
+
+        if(char === "#"){
+          red = !red;
+          continue;
+        }
+
+        if(char === "~"){
+          shake = !shake;
+          continue;
+        }
+
+        if(char === "\\"){
+          italic = !italic;
+          continue;
+        }
+
+        if(char === "%"){
+          await waitCancelable(400);
+          continue;
+        }
+
+        if(char === "\n"){
+          textEl.appendChild(document.createElement("br"));
+          await waitCancelable(18);
+          continue;
+        }
+
+        const span = makeSpan(char, red, shake, italic);
+        textEl.appendChild(span);
+
+        if(
+          char !== " " &&
+          char !== "." &&
+          char !== "," &&
+          char !== "!" &&
+          char !== "?" &&
+          char !== ":" &&
+          char !== ";" &&
+          char !== "'" &&
+          char !== "\"" &&
+          char !== "-"
+        ){
+          playVoice();
+        }
+
+        await waitCancelable(34);
+      }
+
+      typing = false;
+
+      if(currentIndex === story.length - 1){
+        finished = true;
+        startEndingSequence();
+      }else{
+        continueEl.style.display = "block";
+      }
+    }
+
+    async function playCurrentLine(){
+      if(currentIndex < 0 || currentIndex >= story.length){
+        return;
+      }
+
+      await typeLine(story[currentIndex]);
+    }
+
+    function nextLine(){
+      if(endingStarted){
+        return;
+      }
+
+      if(typing){
+        skipCurrent = true;
+        return;
+      }
+
+      if(currentIndex < story.length - 1){
+        currentIndex++;
+        playCurrentLine();
+      }else{
+        finished = true;
+        startEndingSequence();
+      }
+    }
+
+    function restartStory(){
+      endingStarted = false;
+      finished = false;
+      currentIndex = 0;
+      typing = false;
+      skipCurrent = false;
+      blackout.style.display = "none";
+      continueEl.style.display = "none";
+      textEl.innerHTML = "";
+      playCurrentLine();
+    }
+
+    function unlockAudio(){
+      for(const a of voiceFiles){
+        try{
+          a.play().then(() => {
+            a.pause();
+            a.currentTime = 0;
+          }).catch(() => {});
+        }catch(_err){}
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+
+      if(key === "z"){
+        unlockAudio();
+        nextLine();
+      }
+
+      if(key === "r"){
+        unlockAudio();
+        restartStory();
+      }
+    });
+
+    document.addEventListener("pointerdown", () => {
+      unlockAudio();
+    }, { once: true });
+
+    dialogBox.addEventListener("pointerup", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      nextLine();
+    });
+
+    dialogBox.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      nextLine();
+    }, { passive:false });
+
+    playCurrentLine();
+  </script>
+</body>
+</html>
